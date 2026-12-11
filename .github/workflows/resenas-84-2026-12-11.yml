@@ -1,0 +1,80 @@
+name: resenas-84-2026-12-11
+on:
+  push:
+    paths:
+      - ".github/workflows/resenas-84-2026-12-11.yml"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: resenas-84-2026-12-11
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Actualizar conteo de reseñas a 84
+        run: |
+          cat > /tmp/actualizar_resenas_84.py <<'PYEOF'
+          import re, sys
+
+          def replace_once(content, old, new, label):
+              n = content.count(old)
+              assert n == 1, f"esperaba exactamente 1 ocurrencia de {label}, encontré {n}"
+              return content.replace(old, new, 1)
+
+          # --- index.html ---
+          with open("index.html", encoding="utf-8") as f:
+              html = f.read()
+
+          html = replace_once(
+              html,
+              '<span class="hp-n">79</span>',
+              '<span class="hp-n">84</span>',
+              "hp-n 79",
+          )
+          html = replace_once(
+              html,
+              '<span id="gm-resenas-total">79</span>',
+              '<span id="gm-resenas-total">84</span>',
+              "gm-resenas-total 79",
+          )
+
+          with open("index.html", "w", encoding="utf-8") as f:
+              f.write(html)
+
+          # --- llms.txt ---
+          with open("llms.txt", encoding="utf-8") as f:
+              txt = f.read()
+
+          txt = replace_once(
+              txt,
+              "el 27 de octubre de 2026 mostraba una calificación de 5.0 sobre 79 opiniones públicas.",
+              "el 11 de diciembre de 2026 mostraba una calificación de 5.0 sobre 84 opiniones públicas.",
+              "llms.txt fecha+conteo",
+          )
+
+          with open("llms.txt", "w", encoding="utf-8") as f:
+              f.write(txt)
+
+          print("OK: reseñas 79 -> 84 (index.html x2, llms.txt x1)")
+
+PYEOF
+          echo "a1965e495098e72b7d533198dcd58b94b42892508fbbfb4ffbc7c1bfad494764  /tmp/actualizar_resenas_84.py" | sha256sum -c -
+          python3 /tmp/actualizar_resenas_84.py
+      - name: Publicar
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add index.html llms.txt
+          if git diff --cached --quiet; then echo "Sin cambios"; exit 0; fi
+          git commit -m "Actualizar conteo de reseñas de Google: 79 -> 84"
+          git push
+      - name: Borrarse a si mismo
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          rm -f .github/workflows/resenas-84-2026-12-11.yml
+          git add -A .github/workflows/resenas-84-2026-12-11.yml
+          if git diff --cached --quiet; then echo "Nada que borrar"; exit 0; fi
+          git commit -m "Quitar workflow resenas-84-2026-12-11 (ya se aplico)"
+          git push
